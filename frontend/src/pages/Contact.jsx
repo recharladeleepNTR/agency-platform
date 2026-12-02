@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Mail, Clock, ChevronDown, CheckCircle2 } from 'lucide-react';
+import emailjs from '@emailjs/browser';
 import { apiRequest } from '../api/client';
 
 const container = {
@@ -90,11 +91,41 @@ const Contact = () => {
       message: form.message || 'N/A',
     };
 
+    const emailjsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_a9dmtgk';
+    const emailjsTemplateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_2pusvqm';
+    const emailjsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'tDem_YzY6MIjer49C';
+
+    const templateParams = {
+      from_name: payload.name,
+      from_email: payload.email,
+      reply_to: payload.email,
+      role: payload.role,
+      country: payload.country || 'N/A',
+      service_type: payload.serviceType || 'N/A',
+      platform: payload.platform || 'N/A',
+      volume: payload.volume,
+      budget: payload.budget,
+      content_details: payload.contentDetails,
+      content_type_details: payload.contentTypeDetails,
+      message: payload.message,
+    };
+
     try {
-      const res = await apiRequest('POST', '/applications', payload, { timeout: 35000 });
-      if (res?.data?.emailSent === false) {
-        console.warn('Application saved in DB, but backend reported emailSent=false:', res.data.message);
+      const [apiResult, emailResult] = await Promise.allSettled([
+        apiRequest('POST', '/applications', payload, { timeout: 35000 }),
+        emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams, {
+          publicKey: emailjsPublicKey,
+        }),
+      ]);
+
+      if (emailResult.status === 'rejected') {
+        console.error('EmailJS notification failed:', emailResult.reason);
       }
+
+      if (apiResult.status === 'rejected') {
+        throw apiResult.reason;
+      }
+
       setSubmitted(true);
       setForm(INIT);
     } catch (err) {

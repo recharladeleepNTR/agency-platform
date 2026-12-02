@@ -1,6 +1,5 @@
 const asyncHandler = require('express-async-handler');
 const ClientApplication = require('../models/ClientApplication');
-const { sendInquiryEmail } = require('../config/mailer');
 
 // @desc    Get all applications directly from MongoDB (Single Source of Truth)
 // @route   GET /api/applications
@@ -10,7 +9,7 @@ const getApplications = asyncHandler(async (req, res) => {
   res.json(apps);
 });
 
-// @desc    Create application in MongoDB and send email
+// @desc    Create application in MongoDB (notifications handled client-side via EmailJS)
 // @route   POST /api/applications
 // @access  Public
 const createApplication = asyncHandler(async (req, res) => {
@@ -23,7 +22,7 @@ const createApplication = asyncHandler(async (req, res) => {
 
   const details = contentTypeDetails || contentDetails || '';
 
-  // 1. Save document to MongoDB Atlas (Single Source of Truth)
+  // Save document to MongoDB Atlas (Single Source of Truth)
   const savedApp = await ClientApplication.create({
     role: role || 'Creator',
     name,
@@ -38,23 +37,10 @@ const createApplication = asyncHandler(async (req, res) => {
     contentTypeDetails: details,
   });
 
-  const appPayload = savedApp.toObject ? savedApp.toObject() : { ...req.body, _id: savedApp._id };
-
-  // 2. Await Web3Forms HTTPS email dispatch so Render/serverless runtime does not kill background promises
-  let emailSent = false;
-  try {
-    console.log(`Dispatching inquiry notification via Web3Forms HTTPS for ${email}...`);
-    emailSent = await sendInquiryEmail(appPayload);
-    console.log(`[Email Dispatch Status for ${email}]: ${emailSent ? 'SUCCESS' : 'FAILED'}`);
-  } catch (emailErr) {
-    console.error('Web3Forms dispatch error details:', emailErr.message || emailErr);
-  }
-
-  // 3. Return HTTP 201 response with created application document and email dispatch status
+  // Return HTTP 201 response with created application document
   return res.status(201).json({
     success: true,
-    emailSent,
-    message: emailSent ? 'Inquiry received and notification sent' : 'Inquiry saved, but email notification failed',
+    message: 'Inquiry received',
     data: savedApp,
   });
 });

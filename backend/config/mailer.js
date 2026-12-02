@@ -25,58 +25,8 @@ const createTransporter = () => {
   return null;
 };
 
-const sendInquiryEmail = async (applicationData) => {
-  const accessKey = (process.env.WEB3FORMS_ACCESS_KEY || '').trim();
-  if (!accessKey) {
-    console.error('[Web3Forms] WEB3FORMS_ACCESS_KEY is not set in environment variables. Inquiry saved in DB only.');
-    return false;
-  }
-
-  const payload = {
-    access_key: accessKey,
-    subject: `New Client Application: ${applicationData.name} (${applicationData.role || 'Creator'})`,
-    from_name: 'Lazydition Website',
-    replyto: applicationData.email,
-    role: applicationData.role || 'Creator',
-    name: applicationData.name,
-    email: applicationData.email,
-    country: applicationData.country || 'N/A',
-    serviceType: applicationData.serviceType || 'N/A',
-    platform: applicationData.platform || 'N/A',
-    volume: applicationData.volume || 'N/A',
-    budget: applicationData.budget || 'Not specified',
-    contentDetails: applicationData.contentDetails || applicationData.contentTypeDetails || 'N/A',
-    contentTypeDetails: applicationData.contentTypeDetails || applicationData.contentDetails || 'N/A',
-    message: applicationData.message || 'N/A',
-  };
-
-  console.log(`[Web3Forms] Dispatching inquiry email for ${applicationData.email} via HTTPS...`);
-
-  try {
-    const response = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await response.json().catch(() => ({}));
-    console.log(`[Web3Forms] HTTP ${response.status} response:`, JSON.stringify(result));
-
-    if (response.ok && result.success) {
-      console.log(`✅ Inquiry notification email delivered via Web3Forms for ${applicationData.email}`);
-      return true;
-    }
-
-    console.error('[Web3Forms] Dispatch failed:', { status: response.status, result });
-    return false;
-  } catch (err) {
-    console.error('[Web3Forms] Network/fetch error:', err?.message || err);
-    return false;
-  }
-};
+// Inquiry notifications are handled client-side via EmailJS; keep stub for diagnostic route compatibility.
+const sendInquiryEmail = async () => true;
 
 const sendOTPEmail = async (targetEmail, otpCode) => {
   const transporter = createTransporter();
