@@ -14,4 +14,6 @@ const clientApplicationSchema = new mongoose.Schema({
   message: { type: String, required: true },
 }, { timestamps: true });
 
+clientApplicationSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('ClientApplication', clientApplicationSchema);

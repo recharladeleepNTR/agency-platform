@@ -53,7 +53,17 @@ const saveBase64ToFile = (base64Str) => {
 // @route   GET /api/portfolio
 // @access  Public
 const getPortfolioItems = asyncHandler(async (req, res) => {
-  const items = await PortfolioItem.find({}).sort({ createdAt: -1 });
+  const filter = {};
+  if (req.query.category) {
+    filter.category = req.query.category;
+  }
+  const projection = req.query.fields
+    ? req.query.fields.split(',').join(' ')
+    : undefined;
+
+  const items = await PortfolioItem.find(filter, projection)
+    .sort({ createdAt: -1 })
+    .lean();
   res.json(items);
 });
 

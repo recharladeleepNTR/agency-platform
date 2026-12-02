@@ -237,7 +237,9 @@ const Home = () => {
                 <img
                   src={p.icon}
                   alt={p.name}
-                  className="w-14 h-14 md:w-16 md:h-16 object-contain transition-all duration-300"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-14 h-14 md:w-16 md:h-16 object-contain transition-transform duration-300"
                 />
               </motion.div>
             ))}

@@ -8,10 +8,10 @@ const container = {
   show: { transition: { staggerChildren: 0.08 } },
 };
 const fadeUp = {
-  hidden: { opacity: 0, y: 30, filter: 'blur(6px)' },
+  hidden: { opacity: 0, y: 24 },
   show: {
-    opacity: 1, y: 0, filter: 'blur(0px)',
-    transition: { type: 'spring', stiffness: 220, damping: 22 },
+    opacity: 1, y: 0,
+    transition: { type: 'spring', stiffness: 240, damping: 24 },
   },
 };
 
@@ -63,6 +63,7 @@ const Contact = () => {
   const [form, setForm]           = useState(INIT);
   const [loading, setLoading]     = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg]   = useState('');
 
   const set = (key, val) => setForm(prev => ({ ...prev, [key]: val }));
   const handle = e => set(e.target.name, e.target.value);
@@ -70,12 +71,12 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMsg('');
 
     const serviceName = form.serviceType === 'Other' ? form.serviceOther : form.serviceType;
     const platformName = form.platform === 'Other' ? form.platformOther : form.platform;
 
     const payload = {
-      _id: 'inq_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       role: form.role || 'Creator',
       name: form.name,
       email: form.email,
@@ -87,23 +88,22 @@ const Contact = () => {
       volume: `${form.volumeCount || '1'} ${form.volumeUnit}`,
       budget: form.budget || 'Not specified',
       message: form.message || 'N/A',
-      createdAt: new Date().toISOString(),
-      status: 'New'
     };
 
-    // 1. Post directly to MongoDB Database API with a strict 15s timeout
     try {
-      await apiRequest('POST', '/applications', payload, { timeout: 15000 });
+      const res = await apiRequest('POST', '/applications', payload, { timeout: 35000 });
+      if (res?.data?.emailSent === false) {
+        console.warn('Application saved in DB, but backend reported emailSent=false:', res.data.message);
+      }
       setSubmitted(true);
       setForm(INIT);
     } catch (err) {
-      console.error('MongoDB database save failed:', err);
+      console.error('Contact form submission failed:', err);
       const isTimeout = err.code === 'ECONNABORTED' || (err.message && err.message.toLowerCase().includes('timeout'));
-      const errorMsg = isTimeout
+      const msg = isTimeout
         ? 'Server took too long to respond. Please check your connection or try again.'
         : `Submission Error: ${err.response?.data?.message || err.message || 'Could not send inquiry'}. Please try again.`;
-      
-      alert(errorMsg);
+      setErrorMsg(msg);
     } finally {
       setLoading(false);
     }
@@ -115,7 +115,7 @@ const Contact = () => {
       {/* Header */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-lazyDeep/10 via-transparent to-transparent" />
-        <div className="absolute top-10 left-0 w-72 h-72 bg-lazyAccent/6 rounded-full blur-[120px]" />
+        <div className="absolute top-10 left-0 w-72 h-72 bg-[radial-gradient(circle,rgba(148,148,255,0.12)_0%,transparent_70%)] pointer-events-none" />
         <div className="container mx-auto px-6 pt-28 pb-12 relative z-10">
           <motion.div
             variants={container} initial="hidden" animate="show"
@@ -144,15 +144,6 @@ const Contact = () => {
               >
                 <Mail className="w-5 h-5 text-lazyAccent flex-shrink-0" />
                 <span>lazydition@gmail.com</span>
-              </a>
-
-              <a
-                href="https://www.instagram.com/teamlazydition?igsi=MXVrejhwaHdhaHZrNg=="
-                target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-2.5 text-sm text-white font-bold hover:text-lazyAccent transition-all duration-200 px-5 py-2.5 rounded-full bg-[#180926] border border-white/15 shadow-sm hover:scale-105"
-              >
-                <img src="/logos/instagram.png" alt="Instagram" className="w-5 h-5 object-contain flex-shrink-0" />
-                <span>teamlazydition</span>
               </a>
 
               <a
@@ -185,7 +176,7 @@ const Contact = () => {
               <h2 className="text-3xl font-black text-white mb-4 tracking-tighter">Submitted!</h2>
               <p className="text-white/80 leading-relaxed mb-8 font-medium">
                 We&rsquo;ve received your application and will get back to you within 24 hours.
-                For urgent requests, DM us directly on Instagram or X.
+                For urgent requests, DM us directly on X.
               </p>
               <button
                 onClick={() => setSubmitted(false)}
@@ -452,6 +443,12 @@ const Contact = () => {
                   placeholder="Tell us more about your content, your goals, and what you expect from us."
                 />
               </div>
+
+              {errorMsg && (
+                <div className="mb-6 p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-sm font-semibold">
+                  {errorMsg}
+                </div>
+              )}
 
               {/* Submit */}
               <button

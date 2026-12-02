@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { apiRequest } from '../api/client';
@@ -71,6 +71,13 @@ const Portfolio = () => {
   const [isLoading, setIsLoading]           = useState(true);
   const [active45Idx, setActive45Idx]       = useState(0);
   const [isPaused45, setIsPaused45]         = useState(false);
+  const [isMobile, setIsMobile]             = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false));
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   /* Fetch live portfolio items 100% from Backend Database API with fallbacks */
   const loadPortfolioData = useCallback(async () => {
@@ -161,13 +168,12 @@ const Portfolio = () => {
   }, [isPaused45, advance45, posts45]);
 
   /* Calculate 5 visible slots centered around active index */
-  const getVisibleItems = () => {
+  const visibleSlots = useMemo(() => {
     const validPosts = (posts45 || []).filter(item => item && (item.img || item.mediaUrl));
     if (validPosts.length === 0) return [];
     const len = validPosts.length;
     const slots = [];
-    const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640;
-    const targetSlots = isMobileScreen ? SLOTS_4_5_MOBILE : SLOTS_4_5_DESKTOP;
+    const targetSlots = isMobile ? SLOTS_4_5_MOBILE : SLOTS_4_5_DESKTOP;
 
     for (let offset = -2; offset <= 2; offset++) {
       const slotIndex = offset + 2; // 0..4
@@ -182,18 +188,18 @@ const Portfolio = () => {
       }
     }
     return slots;
-  };
-
-  const visibleSlots = getVisibleItems();
+  }, [posts45, active45Idx, isMobile]);
 
   /* Prepare 16:9 Thumbnail items: First 6 on Row 1, remaining on Row 2 */
-  const rawThumbnails = thumbnails || [];
-  const row1Slice = rawThumbnails.slice(0, 6);
-  const row2Slice = rawThumbnails.length > 6 ? rawThumbnails.slice(6) : rawThumbnails.slice(0, 6);
-
-  // 2x duplication is 100% seamless for GPU infinite CSS marquee
-  const row1Items = row1Slice.length > 0 ? [...row1Slice, ...row1Slice] : [];
-  const row2Items = row2Slice.length > 0 ? [...row2Slice, ...row2Slice] : [];
+  const { row1Items, row2Items } = useMemo(() => {
+    const rawThumbnails = thumbnails || [];
+    const row1Slice = rawThumbnails.slice(0, 6);
+    const row2Slice = rawThumbnails.length > 6 ? rawThumbnails.slice(6) : rawThumbnails.slice(0, 6);
+    return {
+      row1Items: row1Slice.length > 0 ? [...row1Slice, ...row1Slice] : [],
+      row2Items: row2Slice.length > 0 ? [...row2Slice, ...row2Slice] : [],
+    };
+  }, [thumbnails]);
 
   /* ── GREAT AGENCY LOADING ANIMATION ── */
   if (isLoading) {
@@ -201,7 +207,7 @@ const Portfolio = () => {
       <div className="min-h-screen bg-[#07000e] flex flex-col items-center justify-center relative overflow-hidden z-50">
         {/* Background Ambient Lighting */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(148,148,255,0.18),transparent_60%)]" />
-        <div className="absolute w-[500px] h-[500px] bg-lazyDeep/20 rounded-full blur-[140px] animate-pulse" />
+        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(120,80,255,0.18)_0%,transparent_70%)] pointer-events-none" />
 
         {/* Futuristic Glowing Loader */}
         <div className="relative z-10 flex flex-col items-center">
@@ -252,7 +258,7 @@ const Portfolio = () => {
       {/* ── Ambient Background Lighting ── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(148,148,255,0.12),transparent_60%)]" />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-lazyDeep/15 rounded-full blur-[140px]" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-[radial-gradient(ellipse_at_center,rgba(120,80,255,0.14)_0%,transparent_70%)]" />
       </div>
 
       {/* ═════════════════════════════════════════════════════════════════

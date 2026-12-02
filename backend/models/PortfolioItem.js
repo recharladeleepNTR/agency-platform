@@ -13,4 +13,7 @@ const portfolioItemSchema = new mongoose.Schema({
   isExclusive: { type: Boolean, default: false },
 }, { timestamps: true, _id: false });
 
+portfolioItemSchema.index({ createdAt: -1 });
+portfolioItemSchema.index({ category: 1, createdAt: -1 });
+
 module.exports = mongoose.model('PortfolioItem', portfolioItemSchema);

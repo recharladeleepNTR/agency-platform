@@ -1,4 +1,4 @@
-import { useEffect, Suspense } from 'react';
+import { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -6,17 +6,21 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoadingSpinner from './components/LoadingSpinner';
 import SmoothScroll, { ScrollToTop } from './components/SmoothScroll';
+import { BASE_URL } from './api/client';
 
-import Home from './pages/Home';
-import Services from './pages/Services';
-import Portfolio from './pages/Portfolio';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import AdminDashboard from './pages/AdminDashboard';
-import Login from './pages/Login';
+const Home = lazy(() => import('./pages/Home'));
+const Services = lazy(() => import('./pages/Services'));
+const Portfolio = lazy(() => import('./pages/Portfolio'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Login = lazy(() => import('./pages/Login'));
 
 function App() {
   useEffect(() => {
+    // Wake up Render backend on initial page load to eliminate cold-start latency
+    fetch(`${BASE_URL}/health`, { method: 'GET', keepalive: true }).catch(() => {});
+
     // Prevent right-click / contextmenu on images, videos, logos, and graphics
     const handleContextMenu = (e) => {
       const tag = e.target.tagName;

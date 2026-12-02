@@ -9,7 +9,12 @@ export default defineConfig({
       output: {
         entryFileNames: `assets/[name]-[hash]-v44.js`,
         chunkFileNames: `assets/[name]-[hash]-v44.js`,
-        assetFileNames: `assets/[name]-[hash]-v44.[ext]`
+        assetFileNames: `assets/[name]-[hash]-v44.[ext]`,
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'motion': ['framer-motion'],
+          'ui-vendor': ['lucide-react', 'lenis', 'axios'],
+        },
       }
     }
   },

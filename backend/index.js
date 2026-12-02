@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const path = require('path');
 const fs = require('fs');
 require('dotenv').config();
@@ -14,6 +15,12 @@ connectDB();
 
 // Permissive CORS middleware allowing Vercel and all external origins
 app.use(cors());
+app.use(compression());
+
+// Lightweight health check endpoint for wake-up pings (does not hit DB)
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
 // High payload limits for base64 uploading videos and high-res images (1000MB)
 app.use(express.json({ limit: '1000mb', parameterLimit: 1000000 }));

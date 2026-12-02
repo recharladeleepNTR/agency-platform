@@ -17,31 +17,50 @@ const createTransporter = () => {
         user,
         pass,
       },
-      connectionTimeout: 8000,
-      greetingTimeout: 8000,
-      socketTimeout: 12000,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
   return null;
 };
 
+const logSmtpError = (stage, err) => {
+  console.error(`[SMTP ${stage} Error]`, {
+    message: err?.message,
+    code: err?.code,
+    command: err?.command,
+    responseCode: err?.responseCode,
+    response: err?.response,
+  });
+};
+
 const sendInquiryEmail = async (applicationData) => {
-  const clientEmail = (process.env.CLIENT_NOTIFICATION_EMAIL || process.env.SMTP_USER || 'lazydition@gmail.com').trim();
-  console.log('Attempting to send email via SMTP to:', clientEmail);
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const clientEmail = (process.env.CLIENT_NOTIFICATION_EMAIL || smtpUser || 'lazydition@gmail.com').trim();
+  console.log(`[SMTP] Preparing inquiry email -> to: ${clientEmail}, from: ${smtpUser || 'MISSING'}, host: ${process.env.SMTP_HOST || 'smtp.gmail.com'}, port: ${process.env.SMTP_PORT || 587}`);
 
   if (!clientEmail) {
-    console.log('CLIENT_NOTIFICATION_EMAIL not set in .env. Inquiry saved in DB & Admin Dashboard.');
+    console.error('[SMTP] CLIENT_NOTIFICATION_EMAIL not set in .env. Inquiry saved in DB only.');
     return false;
   }
 
   const transporter = createTransporter();
   if (!transporter) {
-    console.error('Nodemailer dispatch error details: Missing SMTP_HOST, SMTP_USER, or SMTP_PASS in environment variables.');
+    console.error('[SMTP] Missing SMTP_HOST, SMTP_USER, or SMTP_PASS in environment variables.');
+    return false;
+  }
+
+  try {
+    await transporter.verify();
+    console.log('[SMTP] Transporter verification succeeded.');
+  } catch (verifyErr) {
+    logSmtpError('Verify', verifyErr);
     return false;
   }
 
   const mailOptions = {
-    from: `"Agency Platform" <${process.env.SMTP_USER || 'lazydition@gmail.com'}>`,
+    from: `"Lazydition Agency" <${smtpUser}>`,
     to: clientEmail,
     replyTo: applicationData.email,
     subject: `🚨 New Client Application: ${applicationData.name} (${applicationData.role || 'Creator'})`,
@@ -74,11 +93,11 @@ const sendInquiryEmail = async (applicationData) => {
   };
 
   try {
-    await transporter.sendMail(mailOptions);
-    console.log(`✅ Inquiry notification email successfully sent to ${clientEmail}`);
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Inquiry notification email successfully sent to ${clientEmail} (messageId: ${info.messageId})`);
     return true;
   } catch (err) {
-    console.error('Nodemailer dispatch error details:', err);
+    logSmtpError('SendMail', err);
     return false;
   }
 };

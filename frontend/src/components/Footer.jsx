@@ -13,8 +13,7 @@ const footerLinks = {
 };
 
 const socials = [
-  { icon: '/logos/instagram.png', href: 'https://www.instagram.com/teamlazydition?igsi=MXVrejhwaHdhaHZrNg==', label: 'Instagram' },
-  { icon: '/logos/x.svg',         href: 'https://x.com/lazydition',       label: 'X / Twitter' },
+  { icon: '/logos/x.svg', href: 'https://x.com/lazydition', label: 'X / Twitter' },
 ];
 
 const Footer = () => {
