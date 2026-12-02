@@ -119,7 +119,14 @@ const Contact = () => {
       ]);
 
       if (emailResult.status === 'rejected') {
-        console.error('EmailJS notification failed:', emailResult.reason);
+        const reason = emailResult.reason;
+        console.error('EmailJS notification failed:', {
+          status: reason?.status,
+          text: reason?.text,
+          message: reason?.message,
+          serviceId: emailjsServiceId,
+          templateId: emailjsTemplateId,
+        });
       }
 
       if (apiResult.status === 'rejected') {
