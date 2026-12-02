@@ -25,79 +25,55 @@ const createTransporter = () => {
   return null;
 };
 
-const logSmtpError = (stage, err) => {
-  console.error(`[SMTP ${stage} Error]`, {
-    message: err?.message,
-    code: err?.code,
-    command: err?.command,
-    responseCode: err?.responseCode,
-    response: err?.response,
-  });
-};
-
 const sendInquiryEmail = async (applicationData) => {
-  const smtpUser = (process.env.SMTP_USER || '').trim();
-  const clientEmail = (process.env.CLIENT_NOTIFICATION_EMAIL || smtpUser || 'lazydition@gmail.com').trim();
-  console.log(`[SMTP] Preparing inquiry email -> to: ${clientEmail}, from: ${smtpUser || 'MISSING'}, host: ${process.env.SMTP_HOST || 'smtp.gmail.com'}, port: ${process.env.SMTP_PORT || 587}`);
-
-  if (!clientEmail) {
-    console.error('[SMTP] CLIENT_NOTIFICATION_EMAIL not set in .env. Inquiry saved in DB only.');
+  const accessKey = (process.env.WEB3FORMS_ACCESS_KEY || '').trim();
+  if (!accessKey) {
+    console.error('[Web3Forms] WEB3FORMS_ACCESS_KEY is not set in environment variables. Inquiry saved in DB only.');
     return false;
   }
 
-  const transporter = createTransporter();
-  if (!transporter) {
-    console.error('[SMTP] Missing SMTP_HOST, SMTP_USER, or SMTP_PASS in environment variables.');
-    return false;
-  }
-
-  try {
-    await transporter.verify();
-    console.log('[SMTP] Transporter verification succeeded.');
-  } catch (verifyErr) {
-    logSmtpError('Verify', verifyErr);
-    return false;
-  }
-
-  const mailOptions = {
-    from: `"Lazydition Agency" <${smtpUser}>`,
-    to: clientEmail,
-    replyTo: applicationData.email,
-    subject: `🚨 New Client Application: ${applicationData.name} (${applicationData.role || 'Creator'})`,
-    html: `
-      <div style="font-family: Arial, sans-serif; background: #07000e; color: #ffffff; padding: 30px; border-radius: 16px;">
-        <h2 style="color: #9494ff; margin-bottom: 20px;">New Client Application Received</h2>
-        
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Client Name:</td><td style="font-weight: bold; color: #ffffff;">${applicationData.name}</td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Client Email:</td><td style="font-weight: bold; color: #9494ff;"><a href="mailto:${applicationData.email}" style="color: #9494ff;">${applicationData.email}</a></td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Service Requested:</td><td style="font-weight: bold; color: #ffffff;">${applicationData.serviceType}</td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Target Platform:</td><td style="font-weight: bold; color: #ffffff;">${applicationData.platform || 'N/A'}</td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Volume:</td><td style="font-weight: bold; color: #ffffff;">${applicationData.volume}</td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Budget:</td><td style="font-weight: bold; color: #9494ff;">${applicationData.budget}</td></tr>
-          <tr><td style="padding: 8px 0; color: #aaaaaa;">Country:</td><td style="font-weight: bold; color: #ffffff;">${applicationData.country}</td></tr>
-        </table>
-
-        ${(applicationData.contentTypeDetails || applicationData.contentDetails) ? `<div style="background: #140622; padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #9494ff40;"><strong style="color: #9494ff;">👉 Content Specifics / Type Details:</strong><br/>${applicationData.contentTypeDetails || applicationData.contentDetails}</div>` : ''}
-
-        <div style="background: #140622; padding: 15px; border-radius: 10px;">
-          <strong>Message:</strong><br/>
-          <em>"${applicationData.message}"</em>
-        </div>
-
-        <p style="font-size: 12px; color: #777777; margin-top: 25px;">
-          Sent automatically from your Agency Platform Contact Form.
-        </p>
-      </div>
-    `,
+  const payload = {
+    access_key: accessKey,
+    subject: `New Client Application: ${applicationData.name} (${applicationData.role || 'Creator'})`,
+    from_name: 'Lazydition Website',
+    replyto: applicationData.email,
+    role: applicationData.role || 'Creator',
+    name: applicationData.name,
+    email: applicationData.email,
+    country: applicationData.country || 'N/A',
+    serviceType: applicationData.serviceType || 'N/A',
+    platform: applicationData.platform || 'N/A',
+    volume: applicationData.volume || 'N/A',
+    budget: applicationData.budget || 'Not specified',
+    contentDetails: applicationData.contentDetails || applicationData.contentTypeDetails || 'N/A',
+    contentTypeDetails: applicationData.contentTypeDetails || applicationData.contentDetails || 'N/A',
+    message: applicationData.message || 'N/A',
   };
 
+  console.log(`[Web3Forms] Dispatching inquiry email for ${applicationData.email} via HTTPS...`);
+
   try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ Inquiry notification email successfully sent to ${clientEmail} (messageId: ${info.messageId})`);
-    return true;
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await response.json().catch(() => ({}));
+    console.log(`[Web3Forms] HTTP ${response.status} response:`, JSON.stringify(result));
+
+    if (response.ok && result.success) {
+      console.log(`✅ Inquiry notification email delivered via Web3Forms for ${applicationData.email}`);
+      return true;
+    }
+
+    console.error('[Web3Forms] Dispatch failed:', { status: response.status, result });
+    return false;
   } catch (err) {
-    logSmtpError('SendMail', err);
+    console.error('[Web3Forms] Network/fetch error:', err?.message || err);
     return false;
   }
 };

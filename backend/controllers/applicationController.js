@@ -40,14 +40,14 @@ const createApplication = asyncHandler(async (req, res) => {
 
   const appPayload = savedApp.toObject ? savedApp.toObject() : { ...req.body, _id: savedApp._id };
 
-  // 2. Await Nodemailer SMTP Email Dispatch so Render/serverless runtime does not kill background socket promises
+  // 2. Await Web3Forms HTTPS email dispatch so Render/serverless runtime does not kill background promises
   let emailSent = false;
   try {
-    console.log(`Attempting to send email via SMTP to: ${process.env.CLIENT_NOTIFICATION_EMAIL || 'lazydition@gmail.com'}`);
+    console.log(`Dispatching inquiry notification via Web3Forms HTTPS for ${email}...`);
     emailSent = await sendInquiryEmail(appPayload);
     console.log(`[Email Dispatch Status for ${email}]: ${emailSent ? 'SUCCESS' : 'FAILED'}`);
   } catch (emailErr) {
-    console.error('Nodemailer dispatch error details:', emailErr.message || emailErr);
+    console.error('Web3Forms dispatch error details:', emailErr.message || emailErr);
   }
 
   // 3. Return HTTP 201 response with created application document and email dispatch status
