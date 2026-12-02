@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Mail, Clock, ChevronDown, CheckCircle2 } from 'lucide-react';
-import emailjs from '@emailjs/browser';
 import { apiRequest } from '../api/client';
 
 const container = {
@@ -110,12 +109,30 @@ const Contact = () => {
       message: payload.message,
     };
 
+    const sendViaEmailJS = async () => {
+      const emailjsResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: emailjsServiceId,
+          template_id: emailjsTemplateId,
+          user_id: emailjsPublicKey,
+          template_params: templateParams,
+        }),
+      });
+
+      if (!emailjsResponse.ok) {
+        const errorText = await emailjsResponse.text();
+        throw { status: emailjsResponse.status, text: errorText };
+      }
+
+      return emailjsResponse;
+    };
+
     try {
       const [apiResult, emailResult] = await Promise.allSettled([
         apiRequest('POST', '/applications', payload, { timeout: 35000 }),
-        emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams, {
-          publicKey: emailjsPublicKey,
-        }),
+        sendViaEmailJS(),
       ]);
 
       if (emailResult.status === 'rejected') {
