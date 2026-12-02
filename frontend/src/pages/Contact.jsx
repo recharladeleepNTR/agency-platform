@@ -91,9 +91,9 @@ const Contact = () => {
       message: form.message || 'N/A',
     };
 
-    const emailjsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_a9dmtgk';
-    const emailjsTemplateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_2pusvqm';
-    const emailjsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'tDem_YzY6MIjer49C';
+    const emailjsServiceId = (import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_a9dmtgk').trim();
+    const emailjsTemplateId = (import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_2pusvqm').trim();
+    const emailjsPublicKey = (import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'tDem_YzY6MIjer49C').trim();
 
     const templateParams = {
       from_name: payload.name,
@@ -126,6 +126,7 @@ const Contact = () => {
           message: reason?.message,
           serviceId: emailjsServiceId,
           templateId: emailjsTemplateId,
+          publicKey: emailjsPublicKey,
         });
       }
 
